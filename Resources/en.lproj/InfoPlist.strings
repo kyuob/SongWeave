@@ -1,0 +1,3 @@
+"CFBundleName" = "SongWeave";
+"CFBundleDisplayName" = "SongWeave";
+"NSSpeechRecognitionUsageDescription" = "Compare Korean lyrics in the selected passage using on-device speech recognition.";

@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+base="$(cd "$(dirname "$0")/.." && pwd)"
+private="$HOME/Library/Application Support/kyuob ACE"
+mkdir -p "$private"
+index="$private/private-reference.sha256"
+if [[ ! -e "$index" && ! -L "$index" ]]; then
+  ( set -o noclobber; : > "$index" )
+fi
+[[ -f "$index" && ! -L "$index" ]]
+tool="$base/Packages/kyuob-audio"
+build="$base/.build/audio-cli"
+cli="$build/release/kyuob-audio"
+if [[ ! -x "$cli" ]] || [[ -n "$(find "$tool/Sources" "$base/Packages/lyricsplice/Sources" "$tool/Package.swift" "$base/Packages/lyricsplice/Package.swift" -newer "$cli" -print -quit)" ]]; then
+    swift build -c release --package-path "$tool" --scratch-path "$build" --product kyuob-audio >&2
+fi
+exec "$cli" "$@"

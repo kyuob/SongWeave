@@ -1,0 +1,6 @@
+interface:
+  display_name: "Astra 한국어 가창 분석"
+  short_description: "한국어 가창의 발음과 반주 가림을 분석하고 교정 전후를 비교합니다"
+  default_prompt: "$astra-korean-audio 스킬로 승인한 구간의 한국어 가창을 먼저 듣고 발음 교정 전후를 비교해 줘."
+policy:
+  allow_implicit_invocation: true
