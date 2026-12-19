@@ -183,7 +183,7 @@ enum AppIdentity {
     guard version != after, version.prefix(44 + 4 * 384000) == after.prefix(44 + 4 * 384000),
       version.dropFirst(44 + 4 * 576000) == after.dropFirst(44 + 4 * 576000)
     else { throw StudioError.damaged }
-    s.compose()
+    s.compose(.sample)
     s.create()
     let fm = FileManager.default
     var child: pid_t?

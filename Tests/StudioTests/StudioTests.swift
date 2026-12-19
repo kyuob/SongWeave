@@ -23,10 +23,65 @@ import Testing
   song.lyrics = ""
   #expect(throws: StudioError.input) { try song.validate() }
 }
+@MainActor @Test func newSongClearsAllThreeEditors() {
+  let studio = Studio(FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+  studio.refreshEngine(true)
+  studio.song.style = "Piano"
+  studio.song.lyrics = "밤 10시"
+  studio.song.sung = "밤 열 시"
+  studio.song.seconds = 90
+  studio.song.bpm = 118
+  studio.compose()
+  #expect(studio.song.style.isEmpty)
+  #expect(studio.song.lyrics.isEmpty)
+  #expect(studio.song.sung.isEmpty)
+  #expect(studio.song.seconds == 30 && studio.song.bpm == 84)
+  #expect(studio.song.lmSeed == nil)
+  #expect(!studio.canSubmit)
+  studio.compose()
+  studio.compose(.previousDraft)
+  #expect(studio.song.style == "Piano" && studio.song.lyrics == "밤 10시")
+  #expect(studio.song.sung == "밤 열 시" && studio.song.seconds == 90 && studio.song.bpm == 118)
+  #expect(studio.previousDraft == nil && studio.canSubmit)
+}
+@MainActor @Test func previousDraftAndExampleAreIndependent() {
+  let s = Studio(FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+  s.compose()
+  #expect(s.song.style.isEmpty && s.song.lyrics.isEmpty && s.previousDraft == nil)
+  s.song.style = "First"
+  let first = s.song
+  s.compose(.sample)
+  #expect(s.song == .sample && s.previousDraft == first)
+  s.compose()
+  s.song.lyrics = "두 번째"
+  let second = s.song
+  s.compose(.previousDraft)
+  #expect(s.song == first && s.previousDraft == second)
+  s.compose(.previousDraft)
+  #expect(s.song == second && s.previousDraft == first)
+}
+@MainActor @Test func copyingKeepsTheSongAndNewSongResetsTheTimeline() {
+  let s = Studio(FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+  s.song.style = "Piano"
+  let original = s.song
+  s.compose(.copy)
+  #expect(s.song.style == original.style && s.song.lyrics == original.lyrics)
+  #expect(s.song.sung == original.sung && s.song.lmSeed == nil)
+  s.region(1, 3)
+  s.peaks = [0.5]
+  s.expected = "확인"
+  s.reading = "결과"
+  s.message("오류", true)
+  s.compose()
+  #expect(s.start == 0 && s.end == 4 && s.current == 0 && s.peaks.isEmpty)
+  #expect(s.expected.isEmpty && s.reading.isEmpty && s.notice.isEmpty && !s.issue)
+}
 @MainActor @Test func busyState() async {
   let s = Studio()
   s.operation("처리 중") { try await Task.sleep(for: .seconds(10)) }
   #expect(s.busy && !s.canSubmit)
+  s.compose()
+  #expect(s.song == .sample && s.previousDraft == nil)
   s.job?.cancel()
   await s.job?.value
   #expect(!s.busy && s.job == nil && !s.issue)

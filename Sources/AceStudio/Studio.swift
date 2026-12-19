@@ -5,6 +5,11 @@ import Observation
 import UniformTypeIdentifiers
 
 extension Song {
+  static func blank() -> Song {
+    Song(
+      style: "", lyrics: "", sung: "", seconds: 30, bpm: 84,
+      seed: Int.random(in: 1...2_147_483_646))
+  }
   static let sample: Song = {
     let lyric =
       "[Verse]\n밤 10시 작은 정류장\n그대는 아직 안 왔어\n접어 둔 우산 하나\n가만히 나를 기다려\n\n[Chorus]\n마지막 버스가 지나면\n둘이서 걸어가자\n빛나는 젖은 골목길\n오늘은 함께 걷자"
@@ -72,7 +77,7 @@ struct Opened {
   @ObservationIgnored private var playback: Task<Void, Never>?
   @ObservationIgnored private var player: AVAudioPlayer?
   @ObservationIgnored private var drafts = [URL: Song]()
-  @ObservationIgnored private var draft: Song?
+  private(set) var previousDraft: Song?
   var busy: Bool { !activity.isEmpty }
   var duration: Double { opened?.take.duration ?? 4 }
   var canCompare: Bool { opened?.take.parent != nil }
@@ -115,16 +120,38 @@ struct Opened {
   func failure(_ error: Error) {
     message((error as? StudioError)?.rawValue ?? "파일과 폴더의 접근 권한을 확인하세요.", true)
   }
-  func remember() { if let opened { drafts[opened.folder] = song } else { draft = song } }
-  func compose(copy: Bool = false) {
+  private func remember() {
+    if let opened {
+      drafts[opened.folder] = song
+    } else if song != .sample && (!song.style.isEmpty || !song.lyrics.isEmpty || !song.sung.isEmpty) {
+      previousDraft = song
+    }
+  }
+  enum Composition { case blank, copy, sample, previousDraft }
+  func compose(_ source: Composition = .blank) {
     guard !busy else { return }
+    var next: Song
+    switch source {
+    case .blank: next = .blank()
+    case .copy:
+      next = song
+      next.vary()
+    case .sample: next = .sample
+    case .previousDraft:
+      guard let previousDraft else { return }
+      next = previousDraft
+      self.previousDraft = nil
+    }
     stop()
     remember()
-    var next = copy ? song : draft ?? .sample
-    if copy { next.vary() }
     song = next
     opened = nil
     previous = false
+    method = .aligned
+    start = 0
+    end = 4
+    current = 0
+    peaks = []
     expected = ""
     reading = ""
     message("")
@@ -191,7 +218,7 @@ struct Opened {
     operation(edit == nil ? "이 Mac에서 노래를 만들고 있어요" : "선택한 구간을 다시 부르고 있어요") { [self] in
       let folder = try await Engine.make(input, in: library, revision: edit)
       refresh()
-      if let opened { drafts.removeValue(forKey: opened.folder) } else { draft = nil }
+      if let opened { drafts.removeValue(forKey: opened.folder) }
       try open(folder, keepDraft: false)
       message(
         edit == nil

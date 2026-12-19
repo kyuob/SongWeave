@@ -2,9 +2,13 @@
 
 Create a Korean song on an Apple Silicon Mac. Keep the written lyrics intact while adjusting what the singer should pronounce. Compare and export a new version of a selected passage. The interface is in Korean.
 
-**1.0 · [MIT License](LICENSE) · © 2026 kyuob.** SongWeave, its local audio tools, LyricSplice and the bundled Astra skill are MIT-licensed. See [component notes](NOTICE.md) for external dependencies.
+**1.0.1 · [MIT License](LICENSE) · © 2026 kyuob.** SongWeave, its local audio tools, LyricSplice and the bundled Astra skill are MIT-licensed. See [component notes](NOTICE.md) for external dependencies.
+
+In 1.0.1, **새 노래** (New Song) clears the style prompt, lyrics and singing guide. **이전 초안** (Previous Draft) lets you return to your last unfinished song during the same session.
 
 ## 빠른 시작
+
+설치용 [DMG와 ZIP](https://github.com/kyuob/SongWeave/releases/tag/v1.0.1)을 내려받거나 아래 명령으로 직접 빌드할 수 있습니다. 업데이트 전에는 작성 중인 가사를 따로 보관하고 앱을 종료하세요.
 
 이 소스 폴더만으로 앱과 테스트를 빌드할 수 있습니다. Apple Silicon Mac과 Xcode 26 이상의 Swift 도구를 사용하세요. 앱의 최소 버전은 macOS 15이며 기기 내 받아쓰기는 macOS 26 이상과 설치된 한국어 음성 자산을 사용합니다.
 
@@ -21,10 +25,12 @@ scripts/kyuob-audio doctor
 open "output/SongWeave.app"
 ```
 
-1. 곡의 분위기와 가사를 쓰고 **노래 만들기**를 누릅니다. 첫 곡은 내장 예시로 시작해도 좋습니다.
+1. **새 노래**를 누르면 곡의 분위기와 악기, 표시용 가사, 가창용 표기가 비워집니다. 직접 입력하거나 **예시 가사와 설정**을 선택한 뒤 **노래 만들기**를 누릅니다.
 2. 파형에서 고칠 위치를 정하고 가창용 표기를 수정합니다. 예시 곡의 첫 4초에서 ‘밤 10시’를 ‘밤 열 시’로 바꿔 볼 수 있습니다.
 3. **교정본 만들기**를 누릅니다. 표기 교정은 기존 오디오 코드와 시드를 사용합니다. 자유 재생성은 악기와 멜로디도 바꿀 수 있으며 원래의 가창 코드를 유지하지 않습니다. 두 방식 모두 구간 밖 샘플을 보존합니다.
-4. 이전 버전과 교정본을 비교하고 **WAV 저장**으로 선택한 버전 전체를 내보냅니다. 완성된 프로젝트는 자동으로 보관됩니다. 작성 중인 미완성 초안은 별도로 보관하세요.
+4. 이전 버전과 교정본을 비교하고 **WAV 저장**으로 선택한 버전 전체를 내보냅니다. 완성된 프로젝트는 자동으로 보관됩니다.
+
+작성하다가 다른 곡을 열었다면 **이전 초안**으로 돌아갈 수 있습니다. 앱을 닫기 전까지 직전 초안 한 개만 기억합니다. 보관함의 곡을 바탕으로 새 곡을 만들려면 **복제해 작곡**을 누르세요.
 
 ## Optional tools
 

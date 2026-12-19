@@ -44,7 +44,7 @@ struct StudioView: View {
           Spacer()
           if editing {
             Button {
-              s.compose(copy: true)
+              s.compose(.copy)
             } label: {
               Label("복제해 작곡", systemImage: "plus.square.on.square")
             }
@@ -55,7 +55,7 @@ struct StudioView: View {
             }
           } else {
             Button {
-              s.song = .sample
+              s.compose(.sample)
             } label: {
               Label("예시 가사와 설정", systemImage: "music.note.list")
             }
@@ -92,6 +92,13 @@ struct StudioView: View {
       } label: {
         Label("새 노래", systemImage: "plus").frame(maxWidth: .infinity)
       }.buttonStyle(Action(primary: true))
+      if s.previousDraft != nil {
+        Button {
+          s.compose(.previousDraft)
+        } label: {
+          Label("이전 초안", systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity)
+        }.help("앱을 닫기 전까지 직전의 작성 내용을 다시 엽니다.")
+      }
       HStack {
         Text("내 보관함").font(.headline)
         Spacer()
