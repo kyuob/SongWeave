@@ -2,9 +2,9 @@
 
 Create a Korean song on an Apple Silicon Mac. Keep the written lyrics intact while adjusting what the singer should pronounce. Compare and export a new version of a selected passage. The interface is in Korean.
 
-**1.1.1 · [MIT License](LICENSE) · © 2026 kyuob.** SongWeave, its local audio tools, LyricSplice and the bundled Astra skill are MIT-licensed. See [component notes](NOTICE.md) for external dependencies.
+**1.2.0 · [MIT License](LICENSE) · © 2026 kyuob.** SongWeave, its local audio tools, LyricSplice and the bundled Astra skill are MIT-licensed. See [component notes](NOTICE.md) for external dependencies.
 
-In 1.0.1, **새 노래** (New Song) clears the style prompt, lyrics and singing guide. **이전 초안** (Previous Draft) lets you return to your last unfinished song during the same session.
+In 1.2.0, choose a song length from 10 seconds to 10 minutes. Use the trash button beside a version in **내 보관함** (My Library) to move just that project to the Mac Trash.
 
 ## 처음 사용하는 분께
 
@@ -17,7 +17,7 @@ In 1.0.1, **새 노래** (New Song) clears the style prompt, lyrics and singing 
 
 ## 빠른 시작
 
-설치용 [DMG와 ZIP](https://github.com/kyuob/SongWeave/releases/tag/v1.1.1)을 내려받거나 아래 명령으로 직접 빌드할 수 있습니다. 업데이트 전에는 작성 중인 가사를 따로 보관하고 앱을 종료하세요.
+설치용 [DMG와 ZIP](https://github.com/kyuob/SongWeave/releases/tag/v1.2.0)을 내려받거나 아래 명령으로 직접 빌드할 수 있습니다. 업데이트 전에는 작성 중인 가사를 따로 보관하고 앱을 종료하세요.
 
 이 소스 폴더만으로 앱과 테스트를 빌드할 수 있습니다. Apple Silicon Mac과 Xcode 26 이상의 Swift 도구를 사용하세요. 앱의 최소 버전은 macOS 15이며 기기 내 받아쓰기는 macOS 26 이상과 설치된 한국어 음성 자산을 사용합니다.
 
@@ -39,7 +39,11 @@ open "output/SongWeave.app"
 3. **교정본 만들기**를 누릅니다. 표기 교정은 기존 오디오 코드와 시드를 사용합니다. 자유 재생성은 악기와 멜로디도 바꿀 수 있으며 원래의 가창 코드를 유지하지 않습니다. 두 방식 모두 구간 밖 샘플을 보존합니다.
 4. 이전 버전과 교정본을 비교하고 **WAV 저장**으로 선택한 버전 전체를 내보냅니다. 완성된 프로젝트는 자동으로 보관됩니다.
 
+**길이**에서 10초부터 10분까지 설정할 수 있습니다. 초 단위를 클릭해 원하는 길이를 고르고 화살표로 5초씩 조절하세요. 긴 곡은 생성에 시간과 메모리가 더 필요하고 실제 길이는 설정과 조금 다를 수 있습니다.
+
 작성하다가 다른 곡을 열었다면 **이전 초안**으로 돌아갈 수 있습니다. 앱을 닫기 전까지 직전 초안 한 개만 기억합니다. 보관함의 곡을 바탕으로 새 곡을 만들려면 **복제해 작곡**을 누르세요.
+
+왼쪽 **내 보관함**에서 곡 오른쪽의 휴지통 버튼을 누르고 버전과 저장 시각을 확인하세요. **휴지통으로 이동**을 누르면 해당 프로젝트 폴더만 이동합니다. 되돌리려면 Finder의 휴지통에서 **되돌려 놓기**를 선택한 뒤 보관함을 새로 고치세요.
 
 ## Optional tools
 

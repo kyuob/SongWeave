@@ -32,6 +32,7 @@ struct Action: ButtonStyle {
 
 struct StudioView: View {
   @Bindable var s: Studio
+  @State private var pendingTrash: Entry?
   var editing: Bool { s.opened != nil }
   var body: some View {
     HStack(spacing: 0) {
@@ -77,6 +78,21 @@ struct StudioView: View {
     .frame(minWidth: 1090, minHeight: 740).background(base).foregroundStyle(Color.white)
     .buttonStyle(Action()).tint(mint).preferredColorScheme(.dark)
     .sheet(isPresented: $s.showSetup) { SongSetup(s: s) }
+    .alert(
+      "이 버전을 휴지통으로 옮길까요?",
+      isPresented: Binding(get: { pendingTrash != nil }, set: { if !$0 { pendingTrash = nil } }),
+      presenting: pendingTrash
+    ) { item in
+      Button("취소", role: .cancel) {}
+      Button("휴지통으로 이동", role: .destructive) { s.trash(item) }
+    } message: { item in
+      let date = item.date.formatted(date: .numeric, time: .standard)
+      let version = item.revised ? "교정본" : "원곡"
+      Text("""
+        ‘\(item.title)’ · \(version) · \(date)
+        이 버전의 프로젝트 폴더만 이동합니다. 다른 버전과 따로 내보낸 WAV는 그대로 남습니다.
+        """)
+    }
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
       s.refreshEngine()
     }
@@ -121,6 +137,7 @@ struct StudioView: View {
             } label: {
               VStack(alignment: .leading, spacing: 6) {
                 Text(item.title).font(.system(size: 14, weight: .medium)).lineLimit(1)
+                  .padding(.trailing, 25)
                 HStack(spacing: 5) {
                   Text(item.revised ? "교정" : "원곡").foregroundStyle(item.revised ? mint : peach)
                   Text(
@@ -130,9 +147,19 @@ struct StudioView: View {
                 }.font(.system(size: 11)).monospacedDigit()
               }.frame(maxWidth: .infinity, alignment: .leading).padding(12)
                 .background(
-                  item.id.path == s.opened?.folder.path ? mint.opacity(0.14) : well,
+                  item.fileID == s.opened?.fileID ? mint.opacity(0.14) : well,
                   in: .rect(cornerRadius: 9))
             }.buttonStyle(.plain)
+              .overlay(alignment: .topTrailing) {
+                Button {
+                  pendingTrash = item
+                } label: {
+                  Image(systemName: "trash").foregroundStyle(secondary)
+                    .frame(width: 32, height: 32).contentShape(Rectangle())
+                }.buttonStyle(.plain).padding(3)
+                  .help("이 버전을 휴지통으로 이동")
+                  .accessibilityLabel("\(item.title) \(item.revised ? "교정본" : "원곡") 휴지통으로 이동")
+              }
           }
         }
       }
@@ -158,7 +185,22 @@ struct StudioView: View {
       HStack(spacing: 18) {
         Group {
           Text("길이").foregroundStyle(secondary)
-          Stepper("\(s.song.seconds)초", value: $s.song.seconds, in: 10...180, step: 5)
+          HStack(spacing: 6) {
+            Menu {
+              let presets = [10, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 360, 420, 480, 540, 600]
+              ForEach(presets, id: \.self) { seconds in
+                let minutes = seconds >= 60 ? "\(seconds / 60)분" : ""
+                let remainder = seconds % 60 == 0 ? "" : "\(seconds % 60)초"
+                Button([minutes, remainder].filter { !$0.isEmpty }.joined(separator: " ")) {
+                  s.song.seconds = seconds
+                }
+              }
+            } label: {
+              Text("\(s.song.seconds)초")
+            }.menuStyle(.borderlessButton).help("곡 길이 선택")
+            Stepper("곡 길이", value: $s.song.seconds, in: Song.durationRange, step: 5)
+              .labelsHidden().accessibilityValue("\(s.song.seconds)초").help("5초씩 조절")
+          }
           Divider().frame(height: 17)
           Text("빠르기").foregroundStyle(secondary)
           Stepper("\(s.song.bpm) BPM", value: $s.song.bpm, in: 40...200)
@@ -171,6 +213,10 @@ struct StudioView: View {
           Label("새 변주", systemImage: "shuffle")
         }
       }.monospacedDigit()
+      if s.song.seconds > 180 {
+        Text("긴 곡은 생성에 시간과 메모리가 더 필요합니다. 실제 길이는 설정과 조금 다를 수 있습니다.")
+          .font(.callout).foregroundStyle(secondary)
+      }
     }
   }
   func editor(_ text: Binding<String>) -> some View {
@@ -277,14 +323,14 @@ struct StudioView: View {
           s.copyPrompt()
         } label: {
           Label("Astra 요청문 복사", systemImage: "doc.on.doc")
-        }.disabled(s.end - s.start > 15)
+        }.disabled(s.end - s.start > 15).help("발음 검토용 문구만 복사합니다. 앱에서 음원을 보내지 않습니다.")
       }
       if !s.reading.isEmpty {
         Text(s.reading).textSelection(.enabled).foregroundStyle(peach)
       } else {
         Text(
           s.end - s.start > 15
-            ? "발음 대조는 15초 이내로 구간을 좁혀 주세요." : "기기 내 인식은 참고용입니다. Astra 요청을 보내면 이 구간이 대화에 오디오로 전달됩니다."
+            ? "발음 대조는 15초 이내로 구간을 좁혀 주세요." : "복사할 때는 음원을 보내지 않습니다. 별도 Astra 대화에서 검토를 요청하면 선택 구간이 전달됩니다."
         ).font(.callout).foregroundStyle(secondary)
       }
     }

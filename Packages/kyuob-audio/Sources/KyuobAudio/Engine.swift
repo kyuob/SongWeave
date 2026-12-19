@@ -194,9 +194,9 @@ public enum Engine {
       try await run(language, ["--models", models.path, "--request", "plan.json"], tmp)
       let results = try Data(contentsOf: tmp.appendingPathComponent("plan0.json"))
       guard let decoded = try JSONSerialization.jsonObject(with: results) as? [String: Any],
-        let codes = decoded["audio_codes"] as? String, !codes.isEmpty, codes.utf8.count < 30000
+        let plannedCodes = decoded["audio_codes"] as? String
       else { throw StudioError.failed }
-      guard Take.validCodes(codes) else { throw StudioError.failed }
+      let codes = try Take.synthesisCodes(plannedCodes, seconds: song.seconds)
       if settings.keyscale == nil { settings.keyscale = decoded["keyscale"] as? String }
       if settings.meter == nil { settings.meter = decoded["timesignature"] as? String }
       try settings.validate()

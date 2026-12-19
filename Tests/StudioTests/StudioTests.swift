@@ -4,6 +4,105 @@ import Testing
 
 @testable import AceStudio
 
+private func writeProject(_ folder: URL, revised: Bool = false) throws {
+  try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+  var song = Song.sample
+  song.seconds = 10
+  let frames = 480_000
+  var wave = Data()
+  func append(_ value: UInt32) {
+    withUnsafeBytes(of: value.littleEndian) { wave.append(contentsOf: $0) }
+  }
+  wave.append(contentsOf: "RIFF".utf8)
+  append(UInt32(frames * 4 + 36))
+  wave.append(contentsOf: "WAVEfmt ".utf8)
+  for word: UInt32 in [16, 1 | (2 << 16), 48_000, 192_000, 4 | (16 << 16)] { append(word) }
+  wave.append(contentsOf: "data".utf8)
+  append(UInt32(frames * 4))
+  wave.append(Data(count: frames * 4))
+  var take: [String: Any] = [
+    "format": 1, "song": try JSONSerialization.jsonObject(with: JSONEncoder().encode(song)),
+    "hash": digest(wave), "frames": frames, "engine": "fixture", "models": [String: String](),
+  ]
+  try wave.write(to: folder.appendingPathComponent("song.wav"))
+  if revised {
+    try wave.write(to: folder.appendingPathComponent("before.wav"))
+    take["parent"] = digest(wave)
+    take["start"] = 0
+    take["end"] = 48_000
+  }
+  try JSONSerialization.data(withJSONObject: take).write(to: folder.appendingPathComponent("take.json"))
+}
+
+@MainActor @Test func trashOnlyOneLibraryVersion() throws {
+  let fm = FileManager.default
+  let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? fm.removeItem(at: root) }
+  let library = root.appendingPathComponent("Library")
+  try writeProject(library.appendingPathComponent("original.kyuobace"))
+  try writeProject(library.appendingPathComponent("edit.kyuobace"), revised: true)
+  let s = Studio(library)
+  let original = try #require(s.entries.first { !$0.revised })
+  let edit = try #require(s.entries.first { $0.revised })
+  #expect(original.title == edit.title)
+  s.song.style = "새 초안"
+  try s.open(edit.id)
+  s.song.sung = "편집 중"
+  s.compose()
+  try s.open(library.appendingPathComponent("edit.kyuobace"))
+  #expect(s.opened?.fileID == edit.fileID && s.song.sung == "편집 중")
+  try s.open(edit.id)
+  s.chooseVersion(true)
+  s.trash(original) { try fm.moveItem(at: $0, to: root.appendingPathComponent("old")) }
+  #expect(s.entries == [edit] && s.opened?.folder == edit.id)
+  #expect(s.song.sung == "편집 중" && s.previous && !s.issue)
+  #expect(try s.opened?.audio(true).count == 1_920_044)
+  s.trash(edit) { _ in throw CocoaError(.fileWriteNoPermission) }
+  #expect(s.issue && s.opened?.folder == edit.id && s.entries == [edit])
+  s.activity = "작업 중"
+  s.trash(edit) { _ in Issue.record("Busy projects cannot be trashed") }
+  s.activity = ""
+  let saved = root.appendingPathComponent("saved")
+  s.trash(edit) { try fm.moveItem(at: $0, to: saved) }
+  #expect(!s.issue && s.entries.isEmpty && s.opened == nil && s.peaks.isEmpty && !s.previous)
+  #expect(s.song.lyrics.isEmpty && s.previousDraft?.style == "새 초안")
+  try fm.moveItem(at: saved, to: edit.id)
+  s.refresh()
+  try s.open(edit.id)
+  #expect(s.entries.count == 1 && s.song.sung == Song.sample.sung)
+}
+
+@MainActor @Test func trashRejectsReplacedAndExternalFolders() throws {
+  let fm = FileManager.default
+  let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? fm.removeItem(at: root) }
+  let library = root.appendingPathComponent("Library")
+  let folder = library.appendingPathComponent("song.kyuobace")
+  let outside = root.appendingPathComponent("other.kyuobace")
+  try writeProject(folder)
+  let s = Studio(library)
+  let old = try #require(s.entries.first)
+  let info = folder.appendingPathComponent("take.json")
+  let metadata = try Data(contentsOf: info)
+  try (metadata + Data(" ".utf8)).write(to: info)
+  s.trash(old) { _ in Issue.record("Metadata changed after selection") }
+  #expect(s.issue && s.entries.first != old)
+  let updated = try #require(s.entries.first)
+  try fm.moveItem(at: folder, to: outside)
+  try writeProject(folder)
+  try (metadata + Data(" ".utf8)).write(to: info)
+  s.trash(updated) { _ in Issue.record("The confirmed folder was replaced") }
+  #expect(s.issue && s.entries.count == 1)
+  let replacement = try #require(s.entries.first)
+  try fm.moveItem(at: folder, to: root.appendingPathComponent("moved"))
+  try fm.createSymbolicLink(at: folder, withDestinationURL: outside)
+  s.trash(replacement) { _ in Issue.record("Cannot trash a symlink") }
+  #expect(s.issue && s.entries.isEmpty)
+  let external = try #require(Entry(outside))
+  s.trash(external) { _ in Issue.record("Cannot trash an external project") }
+  #expect(fm.fileExists(atPath: outside.path))
+}
+
 @MainActor @Test func rangeAndDraft() {
   let s = Studio(FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
   s.region(-4, 0)

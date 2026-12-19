@@ -28,20 +28,46 @@ extension Song {
     lmSeed = nil
   }
 }
-struct Entry: Identifiable {
+struct Entry: Identifiable, Equatable {
   let id: URL
   let title: String
   let revised: Bool
   let date: Date
+  let fileID: NSObject
+  private let metadataHash: String
+
+  init?(_ folder: URL) {
+    guard folder.pathExtension == "kyuobace",
+      let attrs = try? folder.resourceValues(forKeys: [
+        .creationDateKey, .isDirectoryKey, .isSymbolicLinkKey, .fileResourceIdentifierKey,
+      ]),
+      attrs.isDirectory == true, attrs.isSymbolicLink == false,
+      let identifier = attrs.fileResourceIdentifier as? NSObject
+    else { return nil }
+    let info = folder.appendingPathComponent("take.json")
+    guard let meta = try? info.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey]),
+      meta.isRegularFile == true, meta.isSymbolicLink == false,
+      let size = meta.fileSize, size <= Take.metadataByteLimit,
+      let data = try? Data(contentsOf: info),
+      let take = try? JSONDecoder().decode(Take.self, from: data)
+    else { return nil }
+    id = folder
+    title = take.song.heading
+    revised = take.parent != nil
+    date = attrs.creationDate ?? .distantPast
+    fileID = identifier
+    metadataHash = digest(data)
+  }
 }
 struct Opened {
   let folder: URL
+  let fileID: NSObject
   let take: Take
   init(_ url: URL) throws {
-    guard url.pathExtension == "kyuobace",
-      try url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true
-    else { throw StudioError.input }
+    let attrs = try url.resourceValues(forKeys: [.isSymbolicLinkKey, .fileResourceIdentifierKey])
+    guard url.pathExtension == "kyuobace", attrs.isSymbolicLink != true else { throw StudioError.input }
     folder = url
+    fileID = attrs.fileResourceIdentifier as? NSObject ?? (url as NSURL)
     take = try Take.load(url)
   }
   func audio(_ prior: Bool) throws -> Data { try take.data(folder, original: prior) }
@@ -77,7 +103,7 @@ struct Opened {
   @ObservationIgnored var job: Task<Void, Never>?
   @ObservationIgnored private var playback: Task<Void, Never>?
   @ObservationIgnored private var player: AVAudioPlayer?
-  @ObservationIgnored private var drafts = [URL: Song]()
+  @ObservationIgnored private var drafts = [NSObject: Song]()
   private(set) var previousDraft: Song?
   var busy: Bool { !activity.isEmpty }
   var duration: Double { opened?.take.duration ?? 4 }
@@ -99,20 +125,31 @@ struct Opened {
       (try? FileManager.default.contentsOfDirectory(
         at: library, includingPropertiesForKeys: [.creationDateKey], options: .skipsHiddenFiles))
       ?? []
-    entries = urls.compactMap { url in
-      guard url.pathExtension == "kyuobace",
-        let attrs = try? url.resourceValues(forKeys: [.creationDateKey, .isSymbolicLinkKey]),
-        attrs.isSymbolicLink != true
-      else { return nil }
-      let info = url.appendingPathComponent("take.json")
-      guard let size = try? info.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= 50000,
-        let data = try? Data(contentsOf: info),
-        let t = try? JSONDecoder().decode(Take.self, from: data)
-      else { return nil }
-      return Entry(
-        id: url, title: t.song.heading, revised: t.parent != nil,
-        date: attrs.creationDate ?? .distantPast)
-    }.sorted { $0.date > $1.date }
+    entries = urls.compactMap(Entry.init).sorted { $0.date > $1.date }
+  }
+  func trash(
+    _ item: Entry,
+    move: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+  ) {
+    guard !busy else { return }
+    // Only move a matching direct child from a fresh listing, even if Finder replaced a folder.
+    refresh()
+    guard let target = entries.first(where: { $0 == item }) else {
+      message("보관함이 변경되었습니다. 곡을 다시 선택하세요.", true)
+      return
+    }
+    do {
+      try move(target.id)
+      if opened?.fileID == target.fileID {
+        stop()
+        resetEditor(to: .blank())
+      }
+      drafts.removeValue(forKey: target.fileID)
+      entries.removeAll { $0.id == target.id }
+      message("선택한 버전을 휴지통으로 옮겼습니다.")
+    } catch {
+      message("휴지통으로 옮기지 못했습니다. 폴더의 접근 권한을 확인하세요.", true)
+    }
   }
   func message(_ t: String, _ bad: Bool = false) {
     issue = bad
@@ -123,7 +160,7 @@ struct Opened {
   }
   private func remember() {
     if let opened {
-      drafts[opened.folder] = song
+      drafts[opened.fileID] = song
     } else if song != .sample && (!song.style.isEmpty || !song.lyrics.isEmpty || !song.sung.isEmpty) {
       previousDraft = song
     }
@@ -145,6 +182,9 @@ struct Opened {
     }
     stop()
     remember()
+    resetEditor(to: next)
+  }
+  private func resetEditor(to next: Song) {
     song = next
     opened = nil
     previous = false
@@ -163,7 +203,7 @@ struct Opened {
     stop()
     if keepDraft { remember() }
     opened = target
-    song = drafts[url] ?? target.take.song
+    song = drafts[target.fileID] ?? target.take.song
     previous = false
     method = target.take.canAlign ? .aligned : .repaint
     start = Double(target.take.start ?? 0) / 48000
@@ -219,7 +259,7 @@ struct Opened {
     operation(edit == nil ? "이 Mac에서 노래를 만들고 있어요" : "선택한 구간을 다시 부르고 있어요") { [self] in
       let folder = try await Engine.make(input, in: library, revision: edit)
       refresh()
-      if let opened { drafts.removeValue(forKey: opened.folder) }
+      if let opened { drafts.removeValue(forKey: opened.fileID) }
       try open(folder, keepDraft: false)
       message(
         edit == nil

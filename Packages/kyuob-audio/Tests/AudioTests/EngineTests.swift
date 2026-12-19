@@ -3,6 +3,25 @@ import Testing
 
 @testable import KyuobAudio
 
+@Test func songLengthAndPlanLimits() throws {
+  var song = Song(style: "Piano", lyrics: "안녕", sung: "안녕", seconds: 10, bpm: 80, seed: 1)
+  for seconds in [10, 180, 185, 240, 300, 595, 600] {
+    song.seconds = seconds
+    try song.validate()
+  }
+  for seconds in [9, 601] {
+    song.seconds = seconds
+    #expect(throws: StudioError.input) { try song.validate() }
+  }
+  let full = Array(repeating: "63999", count: 3000).joined(separator: ",")
+  #expect(try Take.synthesisCodes(full, seconds: 600) == full)
+  #expect(try Take.synthesisCodes(full + ",0", seconds: 600) == full)
+  for bad in [full + ",64000", full + ",", full + String(repeating: ",0", count: 101)] {
+    #expect(throws: StudioError.plan) { try Take.synthesisCodes(bad, seconds: 600) }
+  }
+  #expect(throws: StudioError.plan) { try Take.synthesisCodes(full, seconds: 180) }
+}
+
 @Test func singingSpellings() {
   #expect(Singing.suggest("밤 10시 15분에 우산 2개") == "밤 열 시 십오 분에 우산 두 개")
   #expect(Singing.suggest("내 나이 20살, 3시간") == "내 나이 스무 살, 세 시간")

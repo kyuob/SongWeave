@@ -18,6 +18,7 @@ public enum StudioError: String, Error, LocalizedError {
 }
 
 public struct Song: Codable, Sendable, Equatable {
+  public static let durationRange = 10...600
   public var style: String
   public var lyrics: String
   public var sung: String
@@ -48,7 +49,7 @@ public struct Song: Codable, Sendable, Equatable {
       throw StudioError.input
     }
     if let meter, !["2", "3", "4", "6"].contains(meter) { throw StudioError.input }
-    guard (1...2_147_483_646).contains(lmSeed ?? seed), (10...180).contains(seconds),
+    guard (1...2_147_483_646).contains(lmSeed ?? seed), Self.durationRange.contains(seconds),
       (40...200).contains(bpm),
       (1...2_147_483_646).contains(seed),
       style.utf8.count <= 1600, lyrics.utf8.count <= 6000, sung.utf8.count <= 6000,
@@ -91,6 +92,9 @@ public func digest(_ d: Data) -> String {
 }
 
 public struct Take: Codable, Sendable, Equatable {
+  // The pinned synth accepts 15,000 latent frames, or 3,000 codes at 5 Hz.
+  private static let maxCodes = Song.durationRange.upperBound * 5
+  public static let metadataByteLimit = 131_072
   public let format: Int
   public let song: Song
   public let hash: String
@@ -103,14 +107,23 @@ public struct Take: Codable, Sendable, Equatable {
   let codes: String?
   public let method: Revision.Method?
   public var canAlign: Bool { codes != nil }
-  static func validCodes(_ codes: String) -> Bool {
-    guard !codes.isEmpty, codes.utf8.count <= 8000 else { return false }
+  private static func parsedCodes(_ codes: String, limit: Int) -> [Substring]? {
+    guard !codes.isEmpty, codes.utf8.count <= limit * 6 else { return nil }
     let tokens = codes.split(separator: ",", omittingEmptySubsequences: false)
-    return (25...1000).contains(tokens.count)
-      && tokens.allSatisfy {
+    guard (25...limit).contains(tokens.count),
+      tokens.allSatisfy({
         guard let n = Int($0), String(n) == $0 else { return false }
         return (0..<64000).contains(n)
-      }
+      })
+    else { return nil }
+    return tokens
+  }
+  static func synthesisCodes(_ codes: String, seconds: Int) throws -> String {
+    // ace-lm budgets up to 100 extra tokens. Never pass an overlong plan to ace-synth.
+    guard Song.durationRange.contains(seconds),
+      let tokens = parsedCodes(codes, limit: seconds * 5 + 100)
+    else { throw StudioError.plan }
+    return tokens.count > maxCodes ? tokens.prefix(maxCodes).joined(separator: ",") : codes
   }
   public var duration: Double { Double(frames) / 48000 }
   public static func load(_ folder: URL) throws -> Take {
@@ -118,15 +131,17 @@ public struct Take: Codable, Sendable, Equatable {
     let meta = try file.resourceValues(forKeys: [
       .fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey,
     ])
-    guard meta.isRegularFile == true, meta.isSymbolicLink != true, (meta.fileSize ?? 0) <= 50000
+    guard meta.isRegularFile == true, meta.isSymbolicLink != true,
+      (meta.fileSize ?? 0) <= metadataByteLimit
     else { throw StudioError.damaged }
     let t = try JSONDecoder().decode(Take.self, from: Data(contentsOf: file))
     try t.song.validate()
-    guard t.format == 1, (240000...9_600_000).contains(t.frames),
+    guard t.format == 1, (240000...(Song.durationRange.upperBound * 48000)).contains(t.frames),
       abs(t.frames - t.song.seconds * 48000) <= 48000 * max(5, t.song.seconds / 8)
     else { throw StudioError.damaged }
     if let codes = t.codes {
-      guard validCodes(codes), abs(codes.split(separator: ",").count * 9600 - t.frames) <= 9600
+      guard let tokens = parsedCodes(codes, limit: maxCodes),
+        abs(tokens.count * 9600 - t.frames) <= 9600
       else { throw StudioError.damaged }
     }
     _ = try t.data(folder)
