@@ -31,6 +31,10 @@ for lang in en ko; do
     /usr/bin/plutil -lint "$table"
     install -m 644 "$table" "$app/Contents/Resources/$lang.lproj/InfoPlist.strings"
 done
+mkdir -p "$app/Contents/Resources/setup"
+for file in install.sh models.sh models.sha256; do
+    install -m 644 "$base/setup/$file" "$app/Contents/Resources/setup/$file"
+done
 for note in PRIVACY.md NOTICE.md LICENSE; do
     install -m 644 "$base/$note" "$app/Contents/Resources/$note"
 done

@@ -32,18 +32,36 @@ public enum Engine {
   static var language: URL { root.appendingPathComponent("bin/ace-lm") }
   static var program: URL { root.appendingPathComponent("bin/ace-synth") }
   static var models: URL { root.appendingPathComponent("models") }
-  public static var installed: Bool {
-    FileManager.default.isExecutableFile(atPath: program.path)
-      && FileManager.default.isExecutableFile(atPath: language.path)
-      && files.keys.allSatisfy {
-        FileManager.default.fileExists(atPath: models.appendingPathComponent($0).path)
-      }
+  public struct Inventory: Sendable {
+    public let executables: Bool
+    public let current: Bool
+    public let modelCount: Int
+    public var total: Int { Engine.files.count }
+    public var ready: Bool { executables && current && modelCount == total }
   }
+
+  // Quick file check only. Verify each model's checksum before rendering.
+  public static func inventory(at folder: URL = root) -> Inventory {
+    let fm = FileManager.default
+    func regular(_ url: URL) -> Bool {
+      let info = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+      return info?.isRegularFile == true && (info?.fileSize ?? 0) > 0
+    }
+    let executables = ["ace-synth", "ace-lm"].allSatisfy { name in
+      let url = folder.appendingPathComponent("bin").appendingPathComponent(name)
+      return regular(url) && fm.isExecutableFile(atPath: url.path)
+    }
+    let count = files.keys.filter {
+      regular(folder.appendingPathComponent("models").appendingPathComponent($0))
+    }.count
+    let stamp = folder.appendingPathComponent("revision")
+    let current = regular(stamp) && (try? String(contentsOf: stamp, encoding: .utf8)
+      .trimmingCharacters(in: .whitespacesAndNewlines)) == revision
+    return Inventory(executables: executables, current: current, modelCount: count)
+  }
+  public static var installed: Bool { inventory().ready }
   public static func check() throws {
-    guard installed,
-      (try? String(contentsOf: root.appendingPathComponent("revision"), encoding: .utf8)
-        .trimmingCharacters(in: .whitespacesAndNewlines)) == revision
-    else { throw StudioError.runtime }
+    guard installed else { throw StudioError.runtime }
     for (name, expected) in files {
       let handle = try FileHandle(forReadingFrom: models.appendingPathComponent(name))
       defer { try? handle.close() }

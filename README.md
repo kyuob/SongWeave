@@ -2,13 +2,22 @@
 
 Create a Korean song on an Apple Silicon Mac. Keep the written lyrics intact while adjusting what the singer should pronounce. Compare and export a new version of a selected passage. The interface is in Korean.
 
-**1.0.1 · [MIT License](LICENSE) · © 2026 kyuob.** SongWeave, its local audio tools, LyricSplice and the bundled Astra skill are MIT-licensed. See [component notes](NOTICE.md) for external dependencies.
+**1.1.0 · [MIT License](LICENSE) · © 2026 kyuob.** SongWeave, its local audio tools, LyricSplice and the bundled Astra skill are MIT-licensed. See [component notes](NOTICE.md) for external dependencies.
 
 In 1.0.1, **새 노래** (New Song) clears the style prompt, lyrics and singing guide. **이전 초안** (Previous Draft) lets you return to your last unfinished song during the same session.
 
+## 처음 사용하는 분께
+
+응용 프로그램 폴더에서 노랫결을 여세요. 처음 설치할 때는 **ACE-Step 초기 설정**을 따라가세요. **⌘,**로 언제든 설정을 다시 열 수 있습니다. 앱에 설치 스크립트가 들어 있어 설치 디스크를 꺼내도 됩니다.
+
+1. **음악 엔진**에서 개발 도구와 CMake, 모델 파일 수와 남은 공간을 확인하세요. Git과 CMake는 일반적인 설치 경로를 기준으로 표시합니다.
+2. **설치 명령어 복사**를 누르고 터미널에서 명령을 확인한 뒤 실행하세요. 설치는 사용자가 직접 시작합니다. 모델 약 4.38GB와 빌드 공간이 필요합니다.
+3. **설치 다시 확인**을 누르세요. **모델 파일 검사**로 다운로드한 파일의 무결성을 확인할 수 있습니다. 노래를 만들 때도 자동으로 검사합니다.
+4. **첫 곡과 발음 대조**에서 한국어 음성 데이터를 확인하세요. 지원되는 Mac에서는 필요한 데이터를 Apple에서 받을 수 있습니다. 음악을 만들 때는 받아쓰기나 Astra가 필요 없습니다.
+
 ## 빠른 시작
 
-설치용 [DMG와 ZIP](https://github.com/kyuob/SongWeave/releases/tag/v1.0.1)을 내려받거나 아래 명령으로 직접 빌드할 수 있습니다. 업데이트 전에는 작성 중인 가사를 따로 보관하고 앱을 종료하세요.
+설치용 [DMG와 ZIP](https://github.com/kyuob/SongWeave/releases/tag/v1.1.0)을 내려받거나 아래 명령으로 직접 빌드할 수 있습니다. 업데이트 전에는 작성 중인 가사를 따로 보관하고 앱을 종료하세요.
 
 이 소스 폴더만으로 앱과 테스트를 빌드할 수 있습니다. Apple Silicon Mac과 Xcode 26 이상의 Swift 도구를 사용하세요. 앱의 최소 버전은 macOS 15이며 기기 내 받아쓰기는 macOS 26 이상과 설치된 한국어 음성 자산을 사용합니다.
 

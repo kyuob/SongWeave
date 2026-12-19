@@ -45,11 +45,18 @@ enum AppIdentity {
     window.center()
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
+    if !studio.ready && studio.entries.isEmpty { studio.showSetup = true }
+  }
+  @objc private func openSetup() {
+    guard !studio.busy, window.attachedSheet == nil else { return }
+    studio.showSetup = true
   }
   func setupMenu() {
     let menu = NSMenu()
     let app = NSMenu()
     menu.addItem(withTitle: AppIdentity.name, action: nil, keyEquivalent: "").submenu = app
+    app.addItem(withTitle: "설정…", action: #selector(openSetup), keyEquivalent: ",").target = self
+    app.addItem(.separator())
     app.addItem(
       withTitle: "\(AppIdentity.name) 종료", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     let edit = NSMenu(title: "편집")

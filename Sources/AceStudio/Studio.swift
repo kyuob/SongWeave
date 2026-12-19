@@ -53,6 +53,7 @@ struct Opened {
 }
 @MainActor @Observable final class Studio {
   static let home = Engine.root.appendingPathComponent("Library")
+  var showSetup = false
   let library: URL
   private(set) var ready = Engine.installed
   func refreshEngine(_ isInstalled: Bool = Engine.installed) {

@@ -76,6 +76,7 @@ struct StudioView: View {
     }
     .frame(minWidth: 1090, minHeight: 740).background(base).foregroundStyle(Color.white)
     .buttonStyle(Action()).tint(mint).preferredColorScheme(.dark)
+    .sheet(isPresented: $s.showSetup) { SongSetup(s: s) }
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
       s.refreshEngine()
     }
@@ -141,11 +142,13 @@ struct StudioView: View {
         Label("저장한 곡 열기", systemImage: "folder").frame(maxWidth: .infinity)
       }
       Divider()
-      HStack(spacing: 7) {
-        Circle().fill(s.ready ? mint : peach).frame(width: 7, height: 7)
-        Text(s.ready ? "ACE-Step 1.5  ·  이 Mac" : "로컬 엔진 설치 필요").foregroundStyle(secondary).font(
-          .callout)
-      }
+      Button { s.showSetup = true } label: {
+        Label(s.ready ? "설정 및 도움말" : "ACE-Step 초기 설정", systemImage: "gearshape")
+          .frame(maxWidth: .infinity)
+      }.help("설정 열기 (⌘,)")
+      Label(s.ready ? "ACE-Step 1.5  ·  이 Mac" : "로컬 엔진 설치 필요",
+            systemImage: s.ready ? "checkmark.circle" : "arrow.down.circle")
+        .foregroundStyle(s.ready ? mint : peach).font(.callout)
     }.padding(.horizontal, 16).padding(.vertical, 18)
   }
   var settings: some View {
@@ -294,10 +297,11 @@ struct StudioView: View {
         Spacer()
         Button("취소") { s.job?.cancel() }
       } else if !s.ready && !s.issue {
-        Text("새 곡과 교정본을 만들려면 설치 디스크의 안내에 따라 이 Mac에 음악 엔진을 설치하세요.")
+        Text("새 곡과 교정본을 만들려면 이 Mac에 ACE-Step 1.5를 설치하세요.")
           .foregroundStyle(peach).lineLimit(2)
         Spacer()
         Button("설치 다시 확인") { s.refreshEngine() }
+        Button("설치 방법") { s.showSetup = true }.buttonStyle(Action(primary: true))
       } else {
         Text(
           !s.notice.isEmpty
@@ -305,7 +309,8 @@ struct StudioView: View {
             : editing
               ? (s.method == .aligned && !s.changed
                 ? "오른쪽에서 고칠 발음을 입력하거나 숫자를 풀어 쓰세요." : "선택 구간만 바꾸고 이전 버전을 보관합니다.")
-              : "가창용 표기로 부릅니다. 곡의 실제 길이는 달라질 수 있어요."
+              : (!s.canSubmit ? "곡의 분위기와 가사 두 칸을 채우거나 ‘예시 가사와 설정’을 선택하세요."
+                              : "가창용 표기로 부릅니다. 곡의 실제 길이는 달라질 수 있어요.")
         ).foregroundStyle(s.issue ? peach : secondary).lineLimit(2)
         Spacer()
         Button {

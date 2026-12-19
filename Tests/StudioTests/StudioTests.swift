@@ -100,3 +100,31 @@ import Testing
   s.refreshEngine()
   #expect(s.ready == Engine.installed)
 }
+
+@Test func installationDiagnostics() throws {
+  let fm = FileManager.default
+  let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + " 'song' $(test)")
+  try fm.createDirectory(at: root, withIntermediateDirectories: false)
+  defer { try? fm.removeItem(at: root) }
+  #expect(!Engine.inventory(at: root).ready)
+  #expect(SongEnvironment.installCommand(resources: root) == nil)
+  for folder in ["setup", "models", "bin"] {
+    try fm.createDirectory(at: root.appendingPathComponent(folder), withIntermediateDirectories: false)
+  }
+  for item in ["setup/install.sh", "setup/models.sh", "setup/models.sha256", "bin/ace-lm", "bin/ace-synth"] {
+    let url = root.appendingPathComponent(item)
+    try Data("fixture".utf8).write(to: url)
+    if item.hasPrefix("bin/") { try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path) }
+  }
+  let command = try #require(SongEnvironment.installCommand(resources: root))
+  #expect(command.contains("/Applications/CMake.app/Contents/bin") && command.contains("/bin/bash '") && command.contains("'\\''song'\\''") && command.hasSuffix("setup/install.sh'"))
+  for model in ["acestep-v15-turbo-Q8_0.gguf", "acestep-5Hz-lm-0.6B-Q8_0.gguf",
+                "vae-BF16.gguf", "Qwen3-Embedding-0.6B-Q8_0.gguf"] {
+    try Data([1]).write(to: root.appendingPathComponent("models/" + model))
+  }
+  #expect(Engine.inventory(at: root).executables && !Engine.inventory(at: root).ready)
+  try Data(Engine.revision.utf8).write(to: root.appendingPathComponent("revision"))
+  #expect(Engine.inventory(at: root).ready)
+  try Data().write(to: root.appendingPathComponent("models/vae-BF16.gguf"))
+  #expect(!Engine.inventory(at: root).ready && Engine.inventory(at: root).modelCount == 3)
+}
