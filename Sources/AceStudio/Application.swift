@@ -39,6 +39,7 @@ enum AppIdentity {
       }
       return
     }
+    Updates.shared.configure()
     studio = Studio()
     setupMenu()
     makeWindow()
@@ -47,6 +48,8 @@ enum AppIdentity {
     NSApp.activate(ignoringOtherApps: true)
     if !studio.ready && studio.entries.isEmpty { studio.showSetup = true }
   }
+  func applicationWillTerminate(_ notification: Notification) { Updates.shared.installOnQuit() }
+  @objc private func openUpdates() { UpdateWindow.shared.open() }
   @objc private func openSetup() {
     guard !studio.busy, window.attachedSheet == nil else { return }
     studio.showSetup = true
@@ -55,6 +58,7 @@ enum AppIdentity {
     let menu = NSMenu()
     let app = NSMenu()
     menu.addItem(withTitle: AppIdentity.name, action: nil, keyEquivalent: "").submenu = app
+    app.addItem(withTitle: updateText("업데이트 확인…", "Check for Updates…"), action: #selector(openUpdates), keyEquivalent: "").target = self
     app.addItem(withTitle: "설정…", action: #selector(openSetup), keyEquivalent: ",").target = self
     app.addItem(.separator())
     app.addItem(

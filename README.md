@@ -2,7 +2,7 @@
 
 Create a Korean song on an Apple Silicon Mac. Keep the written lyrics intact while adjusting what the singer should pronounce. Compare and export a new version of a selected passage. The interface is in Korean.
 
-**1.1.0 · [MIT License](LICENSE) · © 2026 kyuob.** SongWeave, its local audio tools, LyricSplice and the bundled Astra skill are MIT-licensed. See [component notes](NOTICE.md) for external dependencies.
+**1.1.1 · [MIT License](LICENSE) · © 2026 kyuob.** SongWeave, its local audio tools, LyricSplice and the bundled Astra skill are MIT-licensed. See [component notes](NOTICE.md) for external dependencies.
 
 In 1.0.1, **새 노래** (New Song) clears the style prompt, lyrics and singing guide. **이전 초안** (Previous Draft) lets you return to your last unfinished song during the same session.
 
@@ -17,7 +17,7 @@ In 1.0.1, **새 노래** (New Song) clears the style prompt, lyrics and singing 
 
 ## 빠른 시작
 
-설치용 [DMG와 ZIP](https://github.com/kyuob/SongWeave/releases/tag/v1.1.0)을 내려받거나 아래 명령으로 직접 빌드할 수 있습니다. 업데이트 전에는 작성 중인 가사를 따로 보관하고 앱을 종료하세요.
+설치용 [DMG와 ZIP](https://github.com/kyuob/SongWeave/releases/tag/v1.1.1)을 내려받거나 아래 명령으로 직접 빌드할 수 있습니다. 업데이트 전에는 작성 중인 가사를 따로 보관하고 앱을 종료하세요.
 
 이 소스 폴더만으로 앱과 테스트를 빌드할 수 있습니다. Apple Silicon Mac과 Xcode 26 이상의 Swift 도구를 사용하세요. 앱의 최소 버전은 macOS 15이며 기기 내 받아쓰기는 macOS 26 이상과 설치된 한국어 음성 자산을 사용합니다.
 
@@ -48,3 +48,13 @@ The local engine, song creation and pronunciation revisions work without a model
 The optional [audio skill](skills/astra-korean-audio/SKILL.md) requires a compatible Astra session with audio input, local CLI access and an explicit request for each excerpt. Run it from this source root. The app only copies the request. Opening a project or clicking copy never starts an API call. Confirm the content, rights, hashes and time span before sending anything. If local ASR and the direct audio reading disagree, keep the result undecided.
 
 [Privacy](PRIVACY.md) · [Engine and dependencies](NOTICE.md) · [Build and tests](CONTRIBUTING.md)
+
+## 업데이트
+
+앱 메뉴에서 **업데이트 확인…**을 열고 **확인**을 누르면 GitHub의 최신 정식 버전과 비교합니다. **자동 업데이트**는 기본으로 꺼져 있습니다. 켜면 실행할 때와 이후 하루마다 확인합니다. 새 버전의 ZIP을 내려받아 SHA-256, 앱 서명과 공증을 확인한 뒤 정상 종료할 때 설치합니다. 종료 전에 끄면 예약한 설치를 취소합니다. DMG를 직접 받으려면 확인 창의 다운로드 링크를 사용하세요.
+
+Open **Check for Updates…** in the app menu to compare versions and get the official DMG. Automatic updates are off by default. When enabled, the app checks GitHub at launch and daily, verifies the archive digest, app signature and notarization, then installs on normal quit. Turn it off before quitting to cancel a staged update.
+
+### Packaging an automatic update
+
+Publish a stable `vMAJOR.MINOR.PATCH` release on GitHub with `SongWeave-MAJOR.MINOR.PATCH-arm64.zip` and the matching DMG. The ZIP must contain only regular files under `SongWeave.app/Contents/`, stored without compression, symlinks, directory entries, extra fields or data descriptors. Preserve the stapled ticket. Use the same Developer ID and bundle identifier as the running app. Test the ZIP with the update reader before publishing.

@@ -218,7 +218,7 @@ struct SongSetup: View {
     Button("보관함 폴더 열기") { NSWorkspace.shared.open(s.library) }
       .disabled(!FileManager.default.fileExists(atPath: s.library.path))
     Text("엔진을 다시 설치할 때도 보관함 폴더는 지우지 마세요. 모델 검사에 실패하면 설치 도구가 보고한 손상 파일만 별도로 옮기고 다시 설치하세요.")
-    Link("최신 버전 및 업데이트 내역 ↗", destination: URL(string: "https://github.com/kyuob/SongWeave/releases/latest")!)
+    Button(updateText("업데이트 확인…", "Check for Updates…"), systemImage: "arrow.down.circle") { UpdateWindow.shared.open() }
   }
 
   private func row(_ title: String, _ value: String) -> some View {
