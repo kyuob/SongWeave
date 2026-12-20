@@ -2,9 +2,9 @@
 
 Create a Korean song on an Apple Silicon Mac. Keep the written lyrics intact while adjusting what the singer should pronounce. Compare and export a new version of a selected passage. The interface is in Korean.
 
-**1.2.0 · [MIT License](LICENSE) · © 2026 kyuob.** SongWeave, its local audio tools, LyricSplice and the bundled Astra skill are MIT-licensed. See [component notes](NOTICE.md) for external dependencies.
+**1.2.1 · [MIT License](LICENSE) · © 2026 kyuob.** SongWeave, its local audio tools, LyricSplice and the bundled Astra skill are MIT-licensed. See [component notes](NOTICE.md) for external dependencies.
 
-In 1.2.0, choose a song length from 10 seconds to 10 minutes. Use the trash button beside a version in **내 보관함** (My Library) to move just that project to the Mac Trash.
+Choose a song length from 10 seconds to 10 minutes. Use the trash button beside a version in **내 보관함** (My Library) to move just that project to the Mac Trash.
 
 ## 처음 사용하는 분께
 
@@ -17,7 +17,7 @@ In 1.2.0, choose a song length from 10 seconds to 10 minutes. Use the trash butt
 
 ## 빠른 시작
 
-설치용 [DMG와 ZIP](https://github.com/kyuob/SongWeave/releases/tag/v1.2.0)을 내려받거나 아래 명령으로 직접 빌드할 수 있습니다. 업데이트 전에는 작성 중인 가사를 따로 보관하고 앱을 종료하세요.
+설치용 [DMG와 ZIP](https://github.com/kyuob/SongWeave/releases/tag/v1.2.1)을 내려받거나 아래 명령으로 직접 빌드할 수 있습니다. 업데이트 전에는 작성 중인 가사를 따로 보관하고 앱을 종료하세요.
 
 이 소스 폴더만으로 앱과 테스트를 빌드할 수 있습니다. Apple Silicon Mac과 Xcode 26 이상의 Swift 도구를 사용하세요. 앱의 최소 버전은 macOS 15이며 기기 내 받아쓰기는 macOS 26 이상과 설치된 한국어 음성 자산을 사용합니다.
 
@@ -55,9 +55,11 @@ The optional [audio skill](skills/astra-korean-audio/SKILL.md) requires a compat
 
 ## 업데이트
 
-앱 메뉴에서 **업데이트 확인…**을 열고 **확인**을 누르면 GitHub의 최신 정식 버전과 비교합니다. **자동 업데이트**는 기본으로 꺼져 있습니다. 켜면 실행할 때와 이후 하루마다 확인합니다. 새 버전의 ZIP을 내려받아 SHA-256, 앱 서명과 공증을 확인한 뒤 정상 종료할 때 설치합니다. 종료 전에 끄면 예약한 설치를 취소합니다. DMG를 직접 받으려면 확인 창의 다운로드 링크를 사용하세요.
+노랫결은 실행할 때 GitHub에서 새 버전을 확인합니다. 변경 내역을 읽고 **이 버전 건너뛰기**, **나중에 알리기**, **업데이트 설치** 중 하나를 선택하세요. 건너뛰기는 해당 버전에만 적용됩니다. 나중에 알리기를 누르면 다음 실행 때 다시 묻습니다. 메뉴의 **업데이트 확인…**에서는 건너뛴 버전도 직접 설치할 수 있습니다.
 
-Open **Check for Updates…** in the app menu to compare versions and get the official DMG. Automatic updates are off by default. When enabled, the app checks GitHub at launch and daily, verifies the archive digest, app signature and notarization, then installs on normal quit. Turn it off before quitting to cancel a staged update.
+자동 설치는 기본으로 꺼져 있습니다. 켜면 다음 실행부터 새 버전의 ZIP과 앱 서명, 공증을 검증하고 앱을 교체한 뒤 다시 엽니다. 생성·재생 중이거나 곡이나 초안이 열려 있으면 자동 재시작을 미룹니다. 작성 중인 가사는 설치 전에 따로 보관하세요.
+
+SongWeave checks GitHub at launch. Review the notes, skip just this version, ask again at the next launch or install and reopen now. **Check for Updates…** also shows skipped versions. Enable automatic installation to verify and install updates at launch. Work in progress postpones automatic restarts. Keep a copy of unfinished lyrics.
 
 ### Packaging an automatic update
 

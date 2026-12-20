@@ -106,6 +106,15 @@ struct Opened {
   @ObservationIgnored private var drafts = [NSObject: Song]()
   private(set) var previousDraft: Song?
   var busy: Bool { !activity.isEmpty }
+  var hasUpdateDraft: Bool {
+    if previousDraft != nil || !drafts.isEmpty || !expected.isEmpty { return true }
+    if let opened { return song != opened.take.song }
+    return song != .sample && (!song.style.isEmpty || !song.lyrics.isEmpty || !song.sung.isEmpty)
+  }
+  func canRestartForUpdate(automatic: Bool) -> Bool {
+    !busy && job == nil && !playing && !showSetup
+      && (!automatic || (opened == nil && !hasUpdateDraft))
+  }
   var duration: Double { opened?.take.duration ?? 4 }
   var canCompare: Bool { opened?.take.parent != nil }
   var changed: Bool {
@@ -160,7 +169,7 @@ struct Opened {
   }
   private func remember() {
     if let opened {
-      drafts[opened.fileID] = song
+      drafts[opened.fileID] = song == opened.take.song ? nil : song
     } else if song != .sample && (!song.style.isEmpty || !song.lyrics.isEmpty || !song.sung.isEmpty) {
       previousDraft = song
     }

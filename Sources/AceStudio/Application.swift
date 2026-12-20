@@ -39,7 +39,6 @@ enum AppIdentity {
       }
       return
     }
-    Updates.shared.configure()
     studio = Studio()
     setupMenu()
     makeWindow()
@@ -47,8 +46,13 @@ enum AppIdentity {
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
     if !studio.ready && studio.entries.isEmpty { studio.showSetup = true }
+    Updates.shared.mayRestart = { [weak self] automatic in
+      guard let self, self.closing == nil, self.window.attachedSheet == nil,
+        NSApp.modalWindow == nil else { return false }
+      return self.studio.canRestartForUpdate(automatic: automatic)
+    }
+    Updates.shared.configure()
   }
-  func applicationWillTerminate(_ notification: Notification) { Updates.shared.installOnQuit() }
   @objc private func openUpdates() { UpdateWindow.shared.open() }
   @objc private func openSetup() {
     guard !studio.busy, window.attachedSheet == nil else { return }
@@ -90,8 +94,28 @@ enum AppIdentity {
   }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    let updates = Updates.shared
+    if updates.phase == .restarting {
+      guard updates.mayRestart(updates.automaticInstall) else {
+        updates.restartCancelled()
+        return .terminateCancel
+      }
+      if studio.hasUpdateDraft {
+        let alert = NSAlert()
+        alert.messageText = "보관함에 저장되지 않은 초안이 있습니다."
+        alert.informativeText = "재시작하면 작성 중인 가사와 초안이 사라집니다. 먼저 따로 보관하세요."
+        alert.addButton(withTitle: "취소").keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: "초안을 버리고 설치").hasDestructiveAction = true
+        guard alert.runModal() == .alertSecondButtonReturn else {
+          updates.restartCancelled()
+          return .terminateCancel
+        }
+      }
+    }
     studio?.stop()
-    guard let job = studio?.job else { return .terminateNow }
+    guard let job = studio?.job else {
+      return updates.finishQuit() ? .terminateNow : .terminateCancel
+    }
     let id = UUID()
     closing = id
     job.cancel()
@@ -99,7 +123,7 @@ enum AppIdentity {
       await job.value
       guard closing == id else { return }
       closing = nil
-      sender.reply(toApplicationShouldTerminate: true)
+      sender.reply(toApplicationShouldTerminate: updates.finishQuit())
     }
     Task {
       try? await Task.sleep(for: .seconds(8))
